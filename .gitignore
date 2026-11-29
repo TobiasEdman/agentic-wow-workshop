@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# colcon output in the rover workspace
+robots/rover/build/
+robots/rover/install/
+robots/rover/log/
