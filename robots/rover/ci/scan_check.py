@@ -5,8 +5,8 @@ The ros2-sim smoke runs it once the simulation is up, before the drive:
     scan_check.py --wait 30 --near 1.5 --annotate
 
 It takes one sensor_msgs/LaserScan from /scan. Without --near it only
-requires that a scan arrives: the empty world has nothing to see. With
---near it also requires at least --count returns from --ignore-below to
+requires that a scan with ranges arrives: the empty world has nothing to
+see. With --near it also requires at least --count returns from --ignore-below to
 --near metres, so a walled world that loads without its walls fails even
 though the bridge still publishes. Returns closer than --ignore-below are
 not counted, so the rover's own body cannot pass for a wall. The workflow
@@ -16,8 +16,8 @@ nearest wall.
 Only the subscription needs ROS: the check itself is plain Python, tested by
 test_scan_check.py without ROS.
 
-Exit codes: 0 pass; 1 too few returns near the rover; 2 usage error;
-3 no scan within --wait.
+Exit codes: 0 pass; 1 a scan with no ranges, or too few returns near the
+rover; 2 usage error; 3 no scan within --wait.
 """
 from __future__ import annotations
 
@@ -32,9 +32,9 @@ NO_WALLS = 1
 NO_SCAN = 3
 
 
-def nearest(ranges: Sequence[float], range_min: float, range_max: float) -> float:
-    """The nearest valid return, or inf when there is none."""
-    valid = [r for r in ranges if math.isfinite(r) and range_min <= r <= range_max]
+def nearest(ranges: Sequence[float], low: float, high: float) -> float:
+    """The nearest finite return from low to high, or inf when there is none."""
+    valid = [r for r in ranges if math.isfinite(r) and low <= r <= high]
     return min(valid, default=math.inf)
 
 
@@ -50,12 +50,13 @@ def check(ranges: Sequence[float], range_min: float, range_max: float,
     """Classify one scan as (exit code, message)."""
     if not ranges:
         return NO_WALLS, "scan has no ranges"
-    closest = nearest(ranges, range_min, range_max)
-    summary = f"{len(ranges)} ranges, nearest valid return {closest:.3f} m"
+    low = max(range_min, ignore_below)
+    closest = nearest(ranges, low, range_max)
+    summary = f"{len(ranges)} ranges, nearest return from {low:g} m: {closest:.3f} m"
     if near is None:
         return PASS, f"scan arrived: {summary}"
     found = count_near(ranges, range_min, range_max, ignore_below, near)
-    span = f"{max(range_min, ignore_below):g}-{min(near, range_max):g} m"
+    span = f"{low:g}-{min(near, range_max):g} m"
     if found >= count:
         return PASS, f"LiDAR sees walls: {found} returns in {span} ({summary})"
     return NO_WALLS, (f"LiDAR sees no walls: {found} returns in {span}, "

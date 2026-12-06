@@ -27,7 +27,7 @@ jobs:
       run:
         working-directory: robots/rover
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Unit tests for the odometry and LiDAR checks
         run: |
           python3 -B ci/test_odom_check.py
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         working-directory: robots/rover
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install build deps
         run: |
@@ -61,8 +61,11 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
-          colcon test --return-code-on-test-failure --event-handlers console_direct+
-          colcon test-result --verbose
+          # Print the per-test summary even when a test fails, then fail.
+          status=0
+          colcon test --return-code-on-test-failure --event-handlers console_direct+ || status=$?
+          colcon test-result --verbose || status=1
+          exit $status
 
   ros2-sim-matrix:
     name: ros2-sim-${{ matrix.world }}
@@ -103,7 +106,7 @@ jobs:
             spawn_y: "5.0"
             scan_near: "1.5"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install build deps
         run: |
@@ -197,12 +200,14 @@ jobs:
           # world can run far below real time, and in the source repository
           # a large floor-plan world moved only 0.009 m and 0.0056 m in a
           # fixed 5 s. timeout -k kills a publisher that ignores TERM;
-          # pub.log shows a publisher still waiting for its subscriber. 80 s
-          # covers both odometry checks below at their longest (about 45 s
-          # each); the publisher is killed as soon as they finish, and the
-          # step's worst case stays near 250 s, inside its 5 minutes.
+          # pub.log shows a publisher still waiting for its subscriber.
+          # 100 s covers both odometry checks below at their longest (about
+          # 48 s each: readings at the 30 s wait, then up to 3 without a
+          # number, 5 s each); the publisher is killed as soon as they
+          # finish, and the step's worst case stays near 255 s, inside its
+          # 5 minutes.
           echo "::group::drive /cmd_vel and check odom moved"
-          timeout -k 5s 80s ros2 topic pub -w 1 -r 10 /cmd_vel geometry_msgs/Twist \
+          timeout -k 5s 100s ros2 topic pub -w 1 -r 10 /cmd_vel geometry_msgs/Twist \
             '{linear: {x: 0.4}, angular: {z: 0.0}}' > pub.log 2>&1 &
           PUB_PID=$!
           # Anything > 1 cm proves the chain works. odom_check.py passes

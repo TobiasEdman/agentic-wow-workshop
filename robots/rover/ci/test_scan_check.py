@@ -36,7 +36,7 @@ class Check(unittest.TestCase):
         code, message = check(scan())
         self.assertEqual(code, scan_check.NO_WALLS, message)
         self.assertIn('0 returns', message)
-        self.assertIn('nearest valid return inf m', message)
+        self.assertIn('nearest return from 0.3 m: inf m', message)
 
     def test_an_empty_world_passes_when_only_a_scan_is_required(self):
         code, message = check(scan(), near=None)
@@ -50,12 +50,25 @@ class Check(unittest.TestCase):
     def test_returns_beyond_near_do_not_count(self):
         code, message = check(scan(*[1.6] * 100), near=1.5)
         self.assertEqual(code, scan_check.NO_WALLS, message)
-        self.assertIn('nearest valid return 1.600 m', message)
+        self.assertIn('nearest return from 0.3 m: 1.600 m', message)
 
     def test_the_rovers_own_body_does_not_count(self):
         # Self-hits under --ignore-below must not pass for walls.
         code, message = check(scan(*[0.15] * 100))
         self.assertEqual(code, scan_check.NO_WALLS, message)
+
+    def test_the_rovers_own_body_is_not_reported_as_the_nearest_return(self):
+        # The pan-tilt mast sits about 0.133 m from the LiDAR, in its plane.
+        code, message = check(scan(*[0.133] * 18, *[1.95] * 60), near=3.0)
+        self.assertEqual(code, scan_check.PASS, message)
+        self.assertIn('nearest return from 0.3 m: 1.950 m', message)
+        self.assertNotIn('0.133', message)
+
+    def test_returns_exactly_at_either_bound_count(self):
+        self.assertEqual(check(scan(*[1.5] * 10), near=1.5)[0], scan_check.PASS)
+        self.assertEqual(check(scan(*[0.3] * 10), ignore_below=0.3)[0], scan_check.PASS)
+        self.assertEqual(check(scan(*[0.2999] * 10), ignore_below=0.3)[0], scan_check.NO_WALLS)
+        self.assertEqual(check(scan(*[1.5001] * 10), near=1.5)[0], scan_check.NO_WALLS)
 
     def test_returns_outside_the_sensor_limits_do_not_count(self):
         below_min = [0.05] * 50          # under range_min
@@ -102,6 +115,17 @@ class Main(unittest.TestCase):
         code, out, _ = self.run_main(['--near', '1.5', '--annotate'], scan())
         self.assertEqual(code, scan_check.NO_WALLS, out)
         self.assertIn('::error::', out)
+
+    def test_count_changes_the_verdict(self):
+        three = scan(*[1.0] * 3)
+        self.assertEqual(self.run_main(['--near', '1.5'], three)[0], scan_check.NO_WALLS)
+        self.assertEqual(self.run_main(['--near', '1.5', '--count', '3'], three)[0], scan_check.PASS)
+
+    def test_ignore_below_changes_the_verdict(self):
+        close = scan(*[0.9] * 20)
+        self.assertEqual(self.run_main(['--near', '1.5'], close)[0], scan_check.PASS)
+        self.assertEqual(self.run_main(['--near', '1.5', '--ignore-below', '1.0'], close)[0],
+                         scan_check.NO_WALLS)
 
     def test_usage_errors_exit_2_before_reading(self):
         for argv in (['--wait', '-1'], ['--wait', 'nan'], ['--near', 'inf'],
