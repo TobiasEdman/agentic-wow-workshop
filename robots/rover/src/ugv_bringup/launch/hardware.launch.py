@@ -30,11 +30,11 @@ from launch_ros.substitutions import FindPackageShare
 
 # The ESP32 lower computer is on the 40-pin header UART (pins 8/10).
 # NVIDIA staff: that UART is ttyTHS1 on JetPack 6 (ttyTHS0 on JetPack 5),
-# and the numbering is dynamic (bringup research #34). Waveshare's ROS
-# driver also uses ttyTHS1 on a Jetson (#33). Waveshare's host app
-# app.py and its wiki use ttyTHS0 on the Orin Nano (#32), so the rover
-# may differ: scripts/rover/inventory.sh lists the ttyTHS nodes that
-# exist and which one app.py holds. Sources: docs/hardware/bringup.md.
+# and the numbering is dynamic. Waveshare's ROS driver also uses ttyTHS1
+# on a Jetson. Waveshare's host app app.py and its wiki use ttyTHS0 on
+# the Orin Nano, so the rover may differ: scripts/rover/inventory.sh
+# lists the ttyTHS nodes that exist and which one app.py holds. Sources:
+# docs/hardware/bringup.md in the source repository.
 DEFAULT_SERIAL_PORT = "/dev/ttyTHS1"
 # As lidar.launch.py's default (a test keeps them equal); the LiDAR was
 # /dev/ttyACM0 on 2026-11-05.

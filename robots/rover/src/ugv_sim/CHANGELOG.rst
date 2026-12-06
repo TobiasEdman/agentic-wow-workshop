@@ -4,7 +4,7 @@ Changelog for package ugv_sim
 
 0.3.0 (2026-11-08)
 ------------------
-* The bridge carries the rover's true pose from Gazebo to ``/ground_truth/odom`` (``nav_msgs/Odometry``), for ``ugv_antnav``'s E0 (task 0050).
+* The bridge carries the rover's true pose from Gazebo to ``/ground_truth/odom`` (``nav_msgs/Odometry``), for comparing odometry with ground truth (task 0050).
 
 0.2.0 (2026-11-08)
 ------------------
@@ -14,4 +14,4 @@ Changelog for package ugv_sim
 
 0.1.0
 -----
-* Gazebo Harmonic simulation with the rover's URDF, ros2_control drive and pan-tilt controllers, LiDAR and IMU bridged, four floor-6 worlds, and ``mock_esp32``, which turns the driver's T=1 and T=141 commands into controller commands.
+* Gazebo Harmonic simulation with the rover's URDF, ros2_control drive and pan-tilt controllers, LiDAR and IMU bridged, four floor-plan worlds (in the source repository; not published here), and ``mock_esp32``, which turns the driver's T=1 and T=141 commands into controller commands.

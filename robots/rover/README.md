@@ -16,8 +16,9 @@ history is not included. Changes made before publishing here:
 - **Protocol.** The driver's description of the rover's JSON protocol no
   longer names Waveshare's host software as its source. The driver speaks
   the ESP32 sub-controller's wire format itself.
-- **Wording.** Launch-file comments say their structure *follows*
-  Clearpath's simulator, rather than mirroring it.
+- **Wording.** Launch-file comments and `ugv_sim`'s package description
+  say their structure *follows* Clearpath's simulator, rather than
+  mirroring it.
 - **Setup and CI.** The setup guide and the CI workflow are adapted to this
   repository.
 
@@ -61,7 +62,8 @@ The hardware launches (`hardware.launch.py`, `lidar.launch.py`,
 to material that is private and not in this repository: the rover's
 bring-up checklist (`docs/hardware/bringup.md`), its source pins
 (`ugv.repos`), its on-board environment (`deploy/rover-env`), its scripts
-(`scripts/rover`), and task numbers in the change logs.
+(`scripts/rover`). Task numbers ("task 0049") in the change logs, tests and
+comments are the source repository's, not this one's.
 
 ## Licence
 

@@ -6,7 +6,7 @@ The ros2-sim smoke drives /cmd_vel and, while the rover drives, reads
         --field pose.pose.position.x /diff_drive_controller/odom
 
 The old check fed the first output line to awk, which compared the text
-"A message was lost!!!" as a string and passed it (PR 11, central world).
+"A message was lost!!!" as a string and passed it (seen in a source-repo run).
 This check accepts only one finite decimal number, optionally followed by
 ros2's "---" separator, and requires it to be above --min. The reader
 passes --no-lost-messages because, while the rover drives, echo prints

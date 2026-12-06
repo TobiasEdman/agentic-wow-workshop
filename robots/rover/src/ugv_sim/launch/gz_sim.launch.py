@@ -64,7 +64,7 @@ def generate_launch_description():
             default_value="false",
             description="Run Gazebo server-only with EGL headless rendering "
             "when true. Required for CI smoke tests and the macOS Docker "
-            "recipe (see docs/sim/docker-setup.md).",
+            "recipe (see robots/rover/docs/sim-setup.md).",
         ),
         gz_sim_headed,
         gz_sim_headless,

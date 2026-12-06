@@ -37,17 +37,17 @@ class ParseAndCheck(unittest.TestCase):
         return message
 
     def test_numeric_above_threshold_passes(self):
-        # Real values from the PR 11 world logs.
+        # Real values from source-repo CI logs.
         for text in ('0.17399999985142134\n---\n', '1.6960400052\n', '+0.086'):
             self.assert_code(text, odom_check.MOVED)
 
     def test_numeric_at_or_below_threshold_fails(self):
-        # 6.0e-15 is the south-wing value from the startup race.
+        # 6.0e-15 is a real value from the startup race.
         for text in ('6.0089162043791536e-15\n---\n', '0.01', '0.0', '-0.5\n---'):
             self.assert_code(text, odom_check.NOT_MOVED)
 
     def test_text_is_not_a_number(self):
-        # The exact central-world output that awk used to pass.
+        # The exact output that awk used to pass.
         message = self.assert_code('A message was lost!!!', odom_check.NO_NUMBER)
         self.assertIn('not a finite decimal number', message)
         self.assert_code('A message was lost!!!\n', odom_check.NO_NUMBER)
@@ -126,10 +126,10 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(done.returncode, 3, done.stdout)
         self.assertIn('reader timed out', done.stdout)
 
-    # -- --wait: the drive goes on while the check reads (task 0033) --------
+    # -- --wait: the drive goes on while the check reads -------------------
 
     def test_a_low_number_is_read_again_while_waiting(self):
-        # The south-wing values from PR 14 and PR 21, then the rover passes.
+        # Real values from a busy world far below real time, then the rover passes.
         done, calls = self.run_reader(
             ['0.009000016679863805\n---\n', '0.00559999998934731\n---\n', '0.02\n---\n'],
             '--wait', '30')

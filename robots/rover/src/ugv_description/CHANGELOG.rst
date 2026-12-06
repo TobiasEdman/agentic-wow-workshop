@@ -4,7 +4,7 @@ Changelog for package ugv_description
 
 0.2.0 (2026-11-08)
 ------------------
-* In sim, gz-sim's ``OdometryPublisher`` publishes the rover's true pose (world frame, ``base_link``, 50 Hz) on ``/ground_truth/odom``, for the ant-navigation study's E0. Its transform stays in Gazebo, so ``odom -> base_link`` remains ``ugv_driver``'s (task 0050).
+* In sim, gz-sim's ``OdometryPublisher`` publishes the rover's true pose (world frame, ``base_link``, 50 Hz) on ``/ground_truth/odom``, for comparing odometry with ground truth. Its transform stays in Gazebo, so ``odom -> base_link`` remains ``ugv_driver``'s (task 0050).
 
 0.1.1 (2026-11-02)
 ------------------

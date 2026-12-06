@@ -73,9 +73,9 @@
 
   <!-- =========================================================== -->
   <!-- Ground truth: the rover's true pose from the physics, in    -->
-  <!-- the world frame, for the ant-navigation study's E0 (the     -->
-  <!-- metric and its truth condition). Sim only. Its transform   -->
-  <!-- stays in Gazebo, unbridged: odom -> base_link is ugv_driver's. -->
+  <!-- the world frame, for comparing odometry with ground truth.  -->
+  <!-- Sim only. Its transform stays in Gazebo, unbridged:         -->
+  <!-- odom -> base_link is ugv_driver's.                          -->
   <!-- =========================================================== -->
 
   <gazebo>
@@ -106,9 +106,9 @@
   <!-- 2D LiDAR (LD19-class: 360°, 0.1–12 m, 10 Hz)                -->
   <!--                                                              -->
   <!-- 720 samples → 0.5° angular resolution, the SLAM/Nav2-grade   -->
-  <!-- baseline. South_wing has 2137 wall segments so this will     -->
-  <!-- exercise llvmpipe; if the headless CI smoke starts timing    -->
-  <!-- out, drop to 360 rather than relaxing the 4-min budget.      -->
+  <!-- baseline. A large floor-plan world will exercise             -->
+  <!-- llvmpipe; if the headless CI smoke starts timing             -->
+  <!-- out, drop to 360 rather than relaxing the step's budget.     -->
   <!-- =========================================================== -->
 
   <gazebo reference="base_lidar_link">
