@@ -38,18 +38,23 @@ docker run -it --rm \
   -e ROS_DOMAIN_ID=42 \
   -e LIBGL_ALWAYS_SOFTWARE=1 \
   osrf/ros:jazzy-simulation \
-  bash -lc "
-    apt-get update -qq && \
-    apt-get install -y -qq ros-jazzy-foxglove-bridge && \
-    source /opt/ros/jazzy/setup.bash && \
+  bash -lc '
+    apt-get update -qq &&
+    apt-get install -y -qq ros-jazzy-foxglove-bridge &&
+    source /opt/ros/jazzy/setup.bash &&
     rosdep update && rosdep install --from-paths src --ignore-src -y \
-      --skip-keys "ldlidar_stl_ros2 depthai_ros_driver" && \
-    colcon build --symlink-install && \
-    source install/setup.bash && \
-    ros2 launch foxglove_bridge foxglove_bridge_launch.xml & \
+      --skip-keys "ldlidar_stl_ros2 depthai_ros_driver" &&
+    colcon build --symlink-install &&
+    source install/setup.bash || exit 1
+    ros2 launch foxglove_bridge foxglove_bridge_launch.xml &
     ros2 launch ugv_bringup sim.launch.py headless:=true
-  "
+  '
 ```
+
+The script is in single quotes so that the double-quoted skip-keys stay one
+argument. The build runs first and stops the container if any step fails;
+only then do the Foxglove bridge (in the background) and the simulation
+start.
 
 ### Worlds
 
@@ -57,8 +62,10 @@ docker run -it --rm \
 |---|---|---|---|
 | `empty.sdf` | open ground | x=0, y=0 | The default |
 | `floor6_west_cutout.sdf` | 29 × 16.5 m | x=7, y=9 | A cut-out of a real office floor: x 14–43 m, y 41–57.5 m of the source plan, shifted to the origin. Two office rows, a room block and open floor between them. A 5 cm curb, below the LiDAR's scan plane, keeps the rover inside. Use it to compare a simulated run with a real one on the same stretch |
-| `corridor_loop.sdf` | 20 × 12 m | x=3, y=1 | Synthetic: a 2 m corridor loop around a block |
-| `rooms.sdf` | 24 × 10 m | x=2, y=5 | Synthetic: a corridor with 4 × 4 m rooms and 0.9 m doors on both sides |
+| `corridor_loop.sdf` | 20 × 12 m | x=3, y=1 | Synthetic: a corridor loop around a block, 1.85 m between the wall faces |
+| `rooms.sdf` | 24 × 10 m | x=2, y=5 | Synthetic: a corridor 1.85 m wide with 4 × 4 m rooms on both sides (3.85 m inside), each with a 0.75 m door opening |
+
+Sizes are wall centre to wall centre; the walls are 15 cm thick.
 
 Replace the last line of the `bash -lc` block, for example:
 
@@ -70,8 +77,8 @@ ros2 launch ugv_bringup sim.launch.py \
 
 `/cmd_vel` drives the rover; `/tf` and `/joint_states` keep the robot frame
 in sync. The simulated LD19-class LiDAR publishes `/scan` through
-`ros_gz_bridge`; subscribe to it from Foxglove's **Map** panel to see the
-walls around the rover.
+`ros_gz_bridge`; show it in Foxglove's **3D** panel to see the walls around
+the rover.
 
 | Flag | Why |
 |---|---|
@@ -87,7 +94,7 @@ Measured on an M-series Mac, OrbStack + Rosetta + LIBGL_ALWAYS_SOFTWARE, on a la
 
 - **Real-time factor: ~16%** — i.e. 1 sim-second takes ~6 wall-seconds.
 - **First container start: ~5 minutes** (apt-install + rosdep + colcon build).
-- **Visualisation:** Foxglove only renders what is on a ROS topic. The world's walls live inside Gazebo, while the simulated LiDAR exposes them as 720-sample `sensor_msgs/LaserScan` messages on `/scan`. Add a **Map** panel subscribed to `/scan`; without it, the 3D panel still shows the rover on an empty grid.
+- **Visualisation:** Foxglove only renders what is on a ROS topic. The world's walls live inside Gazebo, while the simulated LiDAR exposes them as 720-sample `sensor_msgs/LaserScan` messages on `/scan`. Turn on `/scan` in the **3D** panel's topic list; without it, the 3D panel shows the rover on an empty grid.
 
 Drivable for `cmd_vel`-loop verification, basic LiDAR inspection, and short trips. Not suitable for real-time perception or control tuning, or anything that needs RTF ≥ 1. CI on Ubuntu (native amd64) is the authoritative verify-artefakt — use this Docker setup for fast local iteration only.
 
@@ -95,7 +102,7 @@ Drivable for `cmd_vel`-loop verification, basic LiDAR inspection, and short trip
 
 1. Open **Foxglove Studio** on macOS.
 2. **Open Connection** → `ws://localhost:8765` → **Foxglove WebSocket**.
-3. Add panels: **3D**, **Map** (subscribe to `/scan`), **Topic Graph**, and **Plot** (subscribe to `/cmd_vel`, `/joint_states`).
+3. Add panels: **3D** (turn on `/scan` in its topic list), **Topic Graph**, and **Plot** (subscribe to `/cmd_vel`, `/joint_states`). Foxglove's **Map** panel is for GPS positions and does not draw a LaserScan.
 
 Foxglove replaces RViz here — it runs natively on macOS and connects to the containerised ROS2 graph over a single WebSocket. ([Foxglove install ROS2 on macOS via Docker](https://foxglove.dev/blog/installing-ros2-on-macos-with-docker)).
 

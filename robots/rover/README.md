@@ -27,8 +27,8 @@ history is not included. Changes made before publishing here:
 |---|---|---|---|
 | `empty.sdf` | open ground | x=0, y=0 | The default |
 | `floor6_west_cutout.sdf` | 29 × 16.5 m | x=7, y=9 | A cut-out of a real office floor. Two office rows, a room block and open floor between them |
-| `corridor_loop.sdf` | 20 × 12 m | x=3, y=1 | Synthetic: a 2 m corridor loop around a block |
-| `rooms.sdf` | 24 × 10 m | x=2, y=5 | Synthetic: a corridor with rooms and doors on both sides |
+| `corridor_loop.sdf` | 20 × 12 m | x=3, y=1 | Synthetic: a corridor loop around a block, 1.85 m between the wall faces |
+| `rooms.sdf` | 24 × 10 m | x=2, y=5 | Synthetic: a corridor with rooms and 0.75 m door openings on both sides |
 
 **The cut-out, simulated against real.** The cut-out is the stretch of x
 14–43 m and y 41–57.5 m in the source plan, shifted so that (14, 41) is
