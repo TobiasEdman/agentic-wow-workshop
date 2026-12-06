@@ -63,9 +63,11 @@ start.
 | `empty.sdf` | open ground | x=0, y=0 | The default |
 | `floor6_west_cutout.sdf` | 29 × 16.5 m | x=7, y=9 | A cut-out of a real office floor: x 14–43 m, y 41–57.5 m of the source plan, shifted to the origin. Two office rows, a room block and open floor between them. A 5 cm curb, below the LiDAR's scan plane, keeps the rover inside. Use it to compare a simulated run with a real one on the same stretch |
 | `corridor_loop.sdf` | 20 × 12 m | x=3, y=1 | Synthetic: a corridor loop around a block, 1.85 m between the wall faces |
-| `rooms.sdf` | 24 × 10 m | x=2, y=5 | Synthetic: a corridor 1.85 m wide with 4 × 4 m rooms on both sides (3.85 m inside), each with a 0.75 m door opening |
+| `rooms.sdf` | 24 × 10 m | x=2, y=5 | Synthetic: a corridor with 1.85 m between the wall faces and 4 × 4 m rooms on both sides (3.85 m inside), each with a 0.75 m door opening |
 
-Sizes are wall centre to wall centre; the walls are 15 cm thick.
+The synthetic worlds' sizes and the 4 × 4 m rooms are measured between wall
+centre lines; the walls are 15 cm thick. The cut-out's size is its clip
+boundary. Corridor widths, room insides and door openings are clear widths.
 
 Replace the last line of the `bash -lc` block, for example:
 

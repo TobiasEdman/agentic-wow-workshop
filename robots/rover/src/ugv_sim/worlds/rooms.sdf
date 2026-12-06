@@ -1,5 +1,5 @@
 <?xml version="1.0" ?>
-<!-- Synthetic: a 24 m corridor with 4 x 4 m rooms on both sides and 0.9 m doors. Spawn at x=2 y=5. -->
+<!-- Synthetic: a 24 m corridor with 4 x 4 m rooms on both sides (wall centre lines) and 0.9 m door gaps between centre-line ends (0.75 m clear). Spawn at x=2 y=5. -->
 <sdf version="1.10">
   <world name="rooms">
     <physics name="1ms" type="ignored">
