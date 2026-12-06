@@ -44,8 +44,9 @@ no such curb.
 See [`docs/sim-setup.md`](docs/sim-setup.md). Run the workspace from this
 folder (`robots/rover`). CI, in
 [`.github/workflows/rover-sim.yml`](../../.github/workflows/rover-sim.yml),
-builds the packages and runs a headless drive and LiDAR smoke test in
-every world.
+runs the packages' own tests (`colcon test`) and, in every world, a
+headless drive and LiDAR smoke test. In the walled worlds the LiDAR must
+see walls near the spawn point.
 
 A simulator result is not hardware validation.
 
