@@ -1,0 +1,274 @@
+name: rover-sim
+
+# The rover track's checks: the CI scripts' unit tests, the ROS 2 packages'
+# own tests (colcon test), and a headless drive and LiDAR smoke test in every
+# world. Derived from the rover's original CI; the hardware-only jobs are
+# left out.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "robots/rover/**"
+      - ".github/workflows/rover-sim.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "robots/rover/**"
+      - ".github/workflows/rover-sim.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ci-script-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: robots/rover
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Unit tests for the odometry and LiDAR checks
+        run: |
+          python3 -B ci/test_odom_check.py
+          python3 -B ci/test_scan_check.py
+
+  # The packages' own tests, ROS-free and ROS ones alike. No rosdep install:
+  # they need neither Gazebo nor the sensor drivers. python3-serial is
+  # ugv_driver's link; the tests that drive the real node over socket://
+  # need it.
+  ros2-test:
+    runs-on: ubuntu-latest
+    container: ros:jazzy-ros-base@sha256:c7f97b40c5f31c00622bad14535a1fda6cc4d650f3c4c1b21e898cb68e68f75c
+    defaults:
+      run:
+        shell: bash
+        working-directory: robots/rover
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install build deps
+        run: |
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions python3-serial
+
+      - name: colcon build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --event-handlers console_direct+
+
+      - name: colcon test
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          # Print the per-test summary even when a test fails, then fail.
+          status=0
+          colcon test --return-code-on-test-failure --event-handlers console_direct+ || status=$?
+          colcon test-result --verbose || status=1
+          exit $status
+
+  ros2-sim-matrix:
+    name: ros2-sim-${{ matrix.world }}
+    runs-on: ubuntu-latest
+    container: osrf/ros:jazzy-simulation@sha256:1730a3c05bdbdfdcdd37943548c3af4be66630932a58912a2df491bda1fae9a9
+    defaults:
+      run:
+        shell: bash
+        working-directory: robots/rover
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      QT_QPA_PLATFORM: "offscreen"
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each world gets its own headless bringup. fail-fast: false so
+        # one world's failure doesn't mask issues in others. spawn x/y
+        # match the spawn hints in ugv_bringup/launch/sim.launch.py.
+        # scan_near: the LiDAR must see walls this close. The nearest wall
+        # is 1.95 m from the cut-out's spawn point, 0.93 m from the
+        # corridor loop's and 0.98 m from the rooms'. The empty world has
+        # none, so it only needs a scan.
+        include:
+          - world: empty.sdf
+            spawn_x: "0.0"
+            spawn_y: "0.0"
+            scan_near: ""
+          - world: floor6_west_cutout.sdf
+            spawn_x: "7.0"
+            spawn_y: "9.0"
+            scan_near: "3.0"
+          - world: corridor_loop.sdf
+            spawn_x: "3.0"
+            spawn_y: "1.0"
+            scan_near: "1.5"
+          - world: rooms.sdf
+            spawn_x: "2.0"
+            spawn_y: "5.0"
+            scan_near: "1.5"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install build deps
+        run: |
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions python3-vcstool python3-rosdep
+          rosdep update --rosdistro=jazzy
+
+      - name: rosdep + colcon build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          # The sensor drivers are not needed in sim: ldlidar_stl_ros2 has no
+          # rosdep key and depthai_ros_driver is large.
+          rosdep install --from-paths src --ignore-src -y \
+            --skip-keys "ldlidar_stl_ros2 depthai_ros_driver"
+          colcon build --symlink-install --event-handlers console_direct+
+
+      - name: Headless smoke (gz sim -s, /cmd_vel echo)
+        timeout-minutes: 5
+        env:
+          WORLD: ${{ matrix.world }}
+          SPAWN_X: ${{ matrix.spawn_x }}
+          SPAWN_Y: ${{ matrix.spawn_y }}
+          SCAN_NEAR: ${{ matrix.scan_near }}
+        run: |
+          set +e
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          echo "::notice::smoking world=$WORLD at ($SPAWN_X, $SPAWN_Y)"
+          # setsid: run in own process group so kill -- -PGID reaps the
+          # whole tree (ros2 launch's SIGINT doesn't propagate cleanly
+          # to gz sim children).
+          setsid bash -c "exec ros2 launch ugv_bringup sim.launch.py \
+            headless:=true world:=$WORLD x:=$SPAWN_X y:=$SPAWN_Y" \
+            > sim.log 2>&1 &
+          LAUNCH_PGID=$!
+          # Wait for actual controller readiness. Software-rendered Gazebo can
+          # stall briefly while a large world loads, so a fixed sleep is flaky.
+          sleep 15
+          JOINT_STATES_READY=0
+          for attempt in 1 2 3 4 5 6 7 8 9; do
+            if timeout 5s ros2 topic echo --once /joint_states \
+              > /dev/null 2>&1; then
+              JOINT_STATES_READY=1
+              echo "joint_states ready on attempt $attempt"
+              break
+            fi
+            sleep 2
+          done
+          # Diagnostics first — tail sim.log NOW so failures are
+          # visible regardless of what blocks below.
+          echo "::group::sim.log (first 300 lines)"
+          head -n 300 sim.log || true
+          echo "::endgroup::"
+          echo "::group::ros2 topic list"
+          timeout 5s ros2 topic list || echo "topic list timed out"
+          echo "::endgroup::"
+          echo "::group::ros2 topic info /cmd_vel"
+          timeout 5s ros2 topic info /cmd_vel || echo "/cmd_vel: not present"
+          echo "::endgroup::"
+          # Every ros2 call below is hard-bounded so the step always
+          # reaches teardown within its 5-min budget.
+          SMOKE_FAIL=0
+          echo "::group::joint_states readiness"
+          if [ "$JOINT_STATES_READY" -ne 1 ]; then
+            echo "::warning::/joint_states did not echo during bounded startup"
+            SMOKE_FAIL=1
+          fi
+          echo "::endgroup::"
+          # Verify the LiDAR publishes via the gz→ros bridge, and in a walled
+          # world that it sees the walls. Catches regressions where the
+          # gpu_lidar block is dropped from the gazebo xacro, /scan goes
+          # missing from bridge.yaml, or a world loads without its walls.
+          echo "::group::LiDAR /scan (30s startup budget)"
+          timeout -k 5s 45s python3 ci/scan_check.py --wait 30 --annotate \
+            ${SCAN_NEAR:+--near "$SCAN_NEAR"} || SMOKE_FAIL=1
+          echo "::endgroup::"
+          # The rover's true pose, from gz-sim's OdometryPublisher through
+          # the bridge. The bridge is up once /scan has arrived, and it
+          # publishes at 50 Hz, so 15 s is ample.
+          echo "::group::echo /ground_truth/odom (15s budget)"
+          timeout 15s ros2 topic echo --once /ground_truth/odom nav_msgs/msg/Odometry \
+            > /dev/null || \
+            { echo "::warning::/ground_truth/odom did not echo within 15s"; SMOKE_FAIL=1; }
+          echo "::endgroup::"
+          # Drive and verify the rover actually moved. Catches the
+          # regression where /cmd_vel reaches no subscriber, or mock_esp32
+          # publishes the wrong message type to the diff_drive_controller,
+          # both of which let the smoke pass without any wheel motion.
+          # -w 1 holds the commands until ugv_driver subscribes to
+          # /cmd_vel, and the drive goes on while odometry is read: a busy
+          # world can run far below real time, and in the source repository
+          # a large floor-plan world moved only 0.009 m and 0.0056 m in a
+          # fixed 5 s. timeout -k kills a publisher that ignores TERM;
+          # pub.log shows a publisher still waiting for its subscriber.
+          # 100 s covers both odometry checks below at their longest (about
+          # 48 s each: readings at the 30 s wait, then up to 3 without a
+          # number, 5 s each); the publisher is killed as soon as they
+          # finish, and the step's worst case stays near 255 s, inside its
+          # 5 minutes.
+          echo "::group::drive /cmd_vel and check odom moved"
+          timeout -k 5s 100s ros2 topic pub -w 1 -r 10 /cmd_vel geometry_msgs/Twist \
+            '{linear: {x: 0.4}, angular: {z: 0.0}}' > pub.log 2>&1 &
+          PUB_PID=$!
+          # Anything > 1 cm proves the chain works. odom_check.py passes
+          # only one finite decimal number above 0.01 m. A number at or
+          # below it is read again for up to 30 s while the drive goes on.
+          # A reading with no valid number (text such as "A message was
+          # lost!!!", NaN, inf, empty) is read again at most 3 times; it
+          # never passes. --no-lost-messages keeps echo from printing that
+          # report next to the value while the rover still drives.
+          python3 ci/odom_check.py --min 0.01 --reads 3 --wait 30 --annotate -- \
+            timeout 5s ros2 topic echo --once --no-lost-messages \
+            --field pose.pose.position.x /diff_drive_controller/odom
+          ODOM_RC=$?
+          # The driver's own odometry, from the mock ESP32's T=1001
+          # encoder counts and the sim calibration: the path the rover
+          # uses. It moves once the controller's has, so the same check,
+          # read while the drive goes on.
+          python3 ci/odom_check.py --min 0.01 --reads 3 --wait 30 --annotate -- \
+            timeout 5s ros2 topic echo --once --no-lost-messages \
+            --field pose.pose.position.x /ugv_driver/odom
+          DRIVER_ODOM_RC=$?
+          [ "$DRIVER_ODOM_RC" -eq 0 ] || ODOM_RC=$DRIVER_ODOM_RC
+          kill $PUB_PID 2>/dev/null || true
+          wait $PUB_PID 2>/dev/null || true
+          if [ "$ODOM_RC" -ne 0 ]; then
+            SMOKE_FAIL=1
+            echo "publisher output (pub.log, last 20 lines):"
+            tail -n 20 pub.log || true
+          fi
+          echo "::endgroup::"
+          echo "::group::sim.log tail (last 300 lines)"
+          tail -n 300 sim.log || true
+          echo "::endgroup::"
+          # Hard tear-down.
+          kill -TERM -- -$LAUNCH_PGID 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            kill -0 -- -$LAUNCH_PGID 2>/dev/null || break
+            sleep 1
+          done
+          kill -KILL -- -$LAUNCH_PGID 2>/dev/null || true
+          exit $SMOKE_FAIL
+
+  # One stable result for the whole workflow: matrix job names are unique per
+  # world. To protect main, require this check. Because of the paths filter,
+  # a pull request that changes nothing under robots/rover gets no rover-sim
+  # check at all, so a required rover-sim would block it; drop the filter
+  # before making the check required.
+  rover-sim-gate:
+    name: rover-sim
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [ci-script-tests, ros2-test, ros2-sim-matrix]
+    steps:
+      - name: Require every job
+        env:
+          RESULTS: >-
+            ci-script-tests=${{ needs.ci-script-tests.result }}
+            ros2-test=${{ needs.ros2-test.result }}
+            ros2-sim-matrix=${{ needs.ros2-sim-matrix.result }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [ "${result#*=}" = success ] || { echo "::error::$result"; exit 1; }
+          done
