@@ -19,9 +19,10 @@ repository.
    in mind.
 2. Fill in your pair's lines in the process card in
    [`AGENTS.md`](AGENTS.md) by hand, in GitHub's web editor on `main`;
-   your agent will not, since it never pushes to `main`. A pair where
-   both use the same agent can leave the first two lines empty; the
-   Deviations line stays.
+   your agent will not, since it never pushes to `main`. A pair with
+   one provider (both agents from the same provider) may leave the
+   first two lines empty but must fill in Deviations (write "None" if
+   there are none).
 3. Add your partner as a collaborator (Settings → Collaborators). The
    partner accepts the invitation.
 4. Protect `main` with a classic branch protection rule (Settings →
@@ -38,7 +39,7 @@ repository.
 ## The way of working
 
 - You work in pairs, each person with their own coding agent. Different
-  agents in a pair where possible; the same agent works too.
+  agents in a pair where possible; one provider works too.
 - One agent writes the change on a branch and opens a pull request. It
   never approves or merges, never pushes to `main` or to another
   person's branch, and never changes repository settings.
@@ -73,21 +74,24 @@ settings.
    `gh api -H 'Accept: application/vnd.github.diff' repos/<owner>/<repo>/compare/main...<sha> > change.diff`,
    or open `https://github.com/<owner>/<repo>/compare/main...<sha>.diff`
    and save it as `change.diff`. Stop if the command prints an error,
-   if the file's first line (`head -1 change.diff`) does not start with
-   `diff --git`, or if what follows `main...` is not the full
-   40-character SHA: a short SHA or a branch name is accepted without
-   any error.
+   if the file's first line (`head -1 change.diff`, or open it in a
+   text editor) does not start with `diff --git`, or if the SHA after
+   `main...` is not the full 40-character SHA from step 1: a short SHA
+   or a branch name is accepted without any error. On Windows, use the
+   browser route or PowerShell 7.
 3. Start the reviewer in that folder.
    - Claude Code:
      `claude --safe-mode --restricted --tools Read,Grep,Glob --strict-mcp-config`.
      A pair with one provider adds `--model <another model>`. If it
-     reports an unknown option, run `claude update` first.
-   - Run `/status`. If it shows another account than your work
-     account, or none, exit before pasting anything, do not log in with
-     a personal account, and review by hand. (`--restricted` ignores a
-     login set in `settings.json`.)
+     reports an unknown option, run `claude update` first. Once it
+     starts, run `/status`: if it shows another account than your work account, an
+     API key or address you do not recognise, or none, exit before
+     pasting anything, do not log in with a personal account, and
+     review by hand. (`--restricted` ignores a login in `settings.json`
+     but not one set in environment variables.)
    - Other agents: their own documented sandbox or tool restriction,
-     not plan mode; otherwise review by hand.
+     not plan mode, and check that the agent shows your work account;
+     otherwise review by hand.
 
    Then paste this request, with the SHA filled in:
 
@@ -105,20 +109,30 @@ settings.
    ```
 
 4. Read the findings, remove any local paths, and post them on the pull
-   request with the full SHA. If they flag a path, check that the pull
-   request's title says so. Check that the head is still that SHA (run
-   the step 1 command again) before approving and again before merging,
-   or merge with
+   request with the full SHA. If they flag a path from the card's
+   flagged paths, check that the task's issue names it. If it does
+   not, do not approve: the author removes that change and the new
+   head is reviewed again. If only the title leaves it out, the author
+   retitles the pull request (this does not move the head).
+   Check that the head is still that SHA (run the step 1 command again)
+   before approving and again before merging, or merge with
    `gh pr merge <number> --repo <owner>/<repo> --match-head-commit <sha>`.
-   If it has moved, review again. Only the author pushes to the branch:
-   if the partner has pushed, the author pushes again before the
-   partner approves.
+   If it has moved, review again.
+5. At every step, only the author pushes to the branch; **Commit
+   suggestion**, **Update branch**, **Resolve conflicts** and edits in
+   the web editor count as pushes too. If the partner has pushed, the
+   author reads those commits, pushes a commit of their own that
+   changes a file, and the new head is reviewed again. After the
+   partner approves, check that the merge box no longer asks for
+   approval from someone other than the last pusher; if it still does,
+   stop and ask an organiser.
 
 ## Tasks
 
-Pick a small task for your copy and open an issue for it. Everything
-on `main` is synthetic. No institute code, secrets or credentials
-belong in your copy.
+Pick a small task for your copy and open an issue for it. If a task
+changes `README.md`, which holds the review steps, its issue and the
+pull request's title name it. Everything on `main` is synthetic. No
+institute code, secrets or credentials belong in your copy.
 
 ## Licence
 

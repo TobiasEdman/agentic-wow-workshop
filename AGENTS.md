@@ -19,8 +19,9 @@ rather than copying it.
 
 ### Pair lines (fill in your copy)
 
-A pair where both use the same agent may leave the first two lines
-empty; the Deviations line stays.
+A pair with one provider (both agents from the same provider) may leave
+the first two lines empty but must fill in Deviations (write "None" if
+there are none).
 
 | Line | Value |
 |---|---|
@@ -36,7 +37,8 @@ empty; the Deviations line stays.
   never changes repository settings, branch protection, the default
   branch or collaborators.
 - Review read-only, on the saved diff of the exact head, in an empty
-  folder outside every repository (see the README). A reviewer never
+  folder outside every repository (see the README for the full steps).
+  A reviewer never
   writes, pushes or merges. Claude Code:
   `claude --safe-mode --restricted --tools Read,Grep,Glob --strict-mcp-config`.
   Other agents: their own documented sandbox or tool restriction, not
