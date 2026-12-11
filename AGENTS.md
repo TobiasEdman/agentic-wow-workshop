@@ -13,11 +13,14 @@ rather than copying it.
 | Default lead | Each pair's choice |
 | Allowed providers | Any agent the pair uses on an approved work account |
 | Review route | Another agent reviews the saved diff of the exact head read-only, in an empty folder outside every repository (see the README); the partner approves. A pair with one provider: a fresh session of the same agent, with no authoring context and another model where one is available, plus the partner's approval |
-| Integration | The partner merges after approving the exact head. In each copy, `main` requires a pull request with one approval, dismisses stale approvals, requires approval of the most recent push and allows no bypass |
-| Flagged paths | Files that steer agents or the repository: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md` and `GEMINI.md` at any depth; `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.gemini/`, `.github/`, `.vscode/`; `.mcp.json`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `.gitattributes`, `.gitmodules`. An agent changes them only when its task names them, and the pull request's title says so |
+| Integration | The partner merges after approving the exact head. In each copy, `main` requires a pull request with one approval, dismisses stale approvals, requires approval of the most recent reviewable push and allows no bypass |
+| Flagged paths | Files that steer agents or the repository: `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md` and `GEMINI.md` at any depth; `README.md`, which holds the review steps; `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.gemini/`, `.github/`, `.vscode/`; `.mcp.json`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `.gitattributes`, `.gitmodules`; and any other file that configures an agent or runs automatically. An agent changes them only when its task names them, and the pull request's title says so |
 | Deviations | Reviews are started by a person, not by code. Further deviations go in the pair's lines below |
 
 ### Pair lines (fill in your copy)
+
+A pair where both use the same agent may leave the first two lines
+empty; the Deviations line stays.
 
 | Line | Value |
 |---|---|
